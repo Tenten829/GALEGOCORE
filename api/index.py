@@ -101,11 +101,22 @@ def _new_key_code() -> str:
     return "GLG-" + "-".join(parts)
 
 
+def _find_postgres_dsn() -> str:
+    for k in ("DATABASE_URL", "POSTGRES_URL", "POSTGRES_URL_NON_POOLING", "DATABASE_URL_UNPOOLED"):
+        v = os.environ.get(k, "").strip()
+        if v:
+            return v
+    for k, v in os.environ.items():
+        if (k.endswith("_DATABASE_URL") or k.endswith("_POSTGRES_URL")) and str(v).strip().startswith("postgres"):
+            return str(v).strip()
+    return ""
+
+
 class DB:
     """Abstrai Postgres (producao Vercel via pg8000) e SQLite (teste local)."""
 
     def __init__(self) -> None:
-        dsn = (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or "").strip()
+        dsn = _find_postgres_dsn()
         self.is_pg = bool(dsn)
         if self.is_pg:
             import ssl
@@ -288,7 +299,8 @@ def _serve_public(start_response, rel_name: str):
 
 def app(environ: dict[str, Any], start_response):
     method = environ.get("REQUEST_METHOD", "GET").upper()
-    path = environ.get("PATH_INFO") or "/"
+    qs = parse_qs(environ.get("QUERY_STRING", ""))
+    path = (qs.get("__path") or [None])[0] or (environ.get("PATH_INFO") or "/")
 
     # Em testes locais WSGI tambem servimos os arquivos estaticos de public/
     if method == "GET" and path in ("/", "/index.html"):
@@ -302,7 +314,6 @@ def app(environ: dict[str, Any], start_response):
     try:
         db = DB()
         if method == "GET" and path == "/api/key-status":
-            qs = parse_qs(environ.get("QUERY_STRING", ""))
             key = (qs.get("key") or [""])[0].strip().upper()
             row = db.fetchone("SELECT * FROM licenses WHERE key_code=?", (key,))
             if not row:
