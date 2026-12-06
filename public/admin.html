@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galego Inframe — Painel de Chaves</title>
+<style>
+  :root {
+    --bg: #0f1115; --surface: #171a21; --surface-2: #1d212a;
+    --border: #262b36; --text: #f3f0ea; --muted: #8b94a6;
+    --accent: #d92b2b; --ok: #2ea043;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 20px 60px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  a:hover { color: var(--text); }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat-val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat-lbl { font-size: 13px; color: var(--muted); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select {
+    padding: 9px 11px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 14px;
+  }
+  button {
+    padding: 9px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:hover { opacity: 0.92; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+  .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-block; }
+  .b-active { background: rgba(46,160,67,0.18); color: #7ee787; }
+  .b-unused { background: rgba(139,148,166,0.18); color: #c9d1d9; }
+  .b-revoked, .b-expired { background: rgba(217,43,43,0.18); color: #ffa198; }
+  .hidden { display: none; }
+  .err { color: #ffa198; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><strong>Galego Inframe</strong> &middot; Painel Administrativo</div>
+    <div><a href="/">Ir para o portal</a></div>
+  </header>
+
+  <div id="setup-box" class="box hidden">
+    <h3 style="margin-top:0">Configurar senha do administrador</h3>
+    <p style="color:var(--muted);font-size:14px">Primeiro acesso detectado. Crie o usuário administrador para gerenciar as chaves.</p>
+    <div class="row">
+      <div><label>Usuário admin</label><input id="su-user" value="admin"></div>
+      <div><label>E-mail</label><input id="su-email" placeholder="admin@galego.local"></div>
+      <div><label>Senha</label><input id="su-pass" type="password" placeholder="Mínimo 8 caracteres"></div>
+      <button class="primary" onclick="doSetup()">Criar administrador</button>
+    </div>
+    <div id="su-err" class="err"></div>
+  </div>
+
+  <div id="login-box" class="box hidden">
+    <h3 style="margin-top:0">Entrar no painel</h3>
+    <div class="row">
+      <div><label>Usuário ou e-mail</label><input id="ad-user" value="admin"></div>
+      <div><label>Senha</label><input id="ad-pass" type="password"></div>
+      <button class="primary" onclick="doLogin()">Entrar</button>
+    </div>
+    <div id="ad-err" class="err"></div>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div class="stats">
+      <div class="box"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">Total de chaves</div></div>
+      <div class="box"><div class="stat-val" id="st-active">0</div><div class="stat-lbl">Ativas</div></div>
+      <div class="box"><div class="stat-val" id="st-unused">0</div><div class="stat-lbl">Disponíveis</div></div>
+      <div class="box"><div class="stat-val" id="st-revoked">0</div><div class="stat-lbl">Revogadas / Expiradas</div></div>
+    </div>
+
+    <div class="box">
+      <h3 style="margin-top:0">Gerar novas chaves</h3>
+      <div class="row">
+        <div>
+          <label>Plano</label>
+          <select id="gen-plan">
+            <option value="trial_1d">Teste 24h</option>
+            <option value="weekly_7d">Semanal (7 dias)</option>
+            <option value="monthly_30d" selected>Mensal (30 dias)</option>
+            <option value="lifetime">Vitalício</option>
+          </select>
+        </div>
+        <div><label>Quantidade</label><input id="gen-qty" type="number" value="1" min="1" max="50" style="width:90px"></div>
+        <div style="flex:1;min-width:180px"><label>Observação (cliente / discord)</label><input id="gen-note" style="width:100%" placeholder="Ex: Cliente João"></div>
+        <button class="primary" onclick="createKeys()">Gerar chaves</button>
+      </div>
+      <div id="gen-out" class="mono" style="margin-top:12px;color:#7ee787"></div>
+    </div>
+
+    <div class="box">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">Chaves emitidas</h3>
+        <input id="filter" placeholder="Filtrar por chave ou nota..." oninput="renderTable()">
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Chave</th><th>Plano</th><th>Status</th><th>HWID</th><th>Validade</th><th>Nota</th><th>Ações</th></tr></thead>
+          <tbody id="keys-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let allKeys = [];
+async function boot() {
+  const r = await fetch('/api/admin/state');
+  const d = await r.json();
+  document.getElementById('setup-box').classList.toggle('hidden', !d.needs_setup);
+  document.getElementById('login-box').classList.toggle('hidden', d.needs_setup || d.authed);
+  document.getElementById('dash').classList.toggle('hidden', !d.authed);
+  if (d.authed) loadKeys();
+}
+async function doSetup() {
+  const r = await fetch('/api/admin/setup', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      username: document.getElementById('su-user').value.trim(),
+      email: document.getElementById('su-email').value.trim(),
+      password: document.getElementById('su-pass').value,
+    })
+  });
+  const d = await r.json();
+  if (!d.ok) return document.getElementById('su-err').textContent = d.error;
+  boot();
+}
+async function doLogin() {
+  const r = await fetch('/api/admin/login', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      login: document.getElementById('ad-user').value.trim(),
+      password: document.getElementById('ad-pass').value,
+    })
+  });
+  const d = await r.json();
+  if (!d.ok) return document.getElementById('ad-err').textContent = d.error;
+  boot();
+}
+async function loadKeys() {
+  const r = await fetch('/api/admin/keys');
+  const d = await r.json();
+  if (!d.ok) return boot();
+  allKeys = d.keys;
+  document.getElementById('st-total').textContent = allKeys.length;
+  document.getElementById('st-active').textContent = allKeys.filter(k => k.status === 'active').length;
+  document.getElementById('st-unused').textContent = allKeys.filter(k => k.status === 'unused').length;
+  document.getElementById('st-revoked').textContent = allKeys.filter(k => k.status === 'revoked' || k.status === 'expired').length;
+  renderTable();
+}
+function renderTable() {
+  const q = document.getElementById('filter').value.trim().toLowerCase();
+  const rows = allKeys.filter(k => !q || k.key_code.toLowerCase().includes(q) || (k.note||'').toLowerCase().includes(q));
+  document.getElementById('keys-body').innerHTML = rows.map(k => `
+    <tr>
+      <td class="mono">${k.key_code}</td>
+      <td>${k.plan_label}</td>
+      <td><span class="badge b-${k.status}">${k.status}</span></td>
+      <td class="mono">${k.hwid_hash ? k.hwid_hash.slice(0,12)+'...' : '—'}</td>
+      <td>${k.expires_fmt}</td>
+      <td>${(k.note||'').replace(/</g,'&lt;')}</td>
+      <td>
+        <button onclick="navigator.clipboard.writeText('${k.key_code}')">Copiar</button>
+        <button onclick="resetHwid('${k.key_code}')">Reset HWID</button>
+        ${k.status === 'revoked'
+          ? `<button onclick="setRevoke('${k.key_code}', false)">Reativar</button>`
+          : `<button onclick="setRevoke('${k.key_code}', true)">Revogar</button>`}
+      </td>
+    </tr>
+  `).join('');
+}
+async function createKeys() {
+  const r = await fetch('/api/admin/keys/create', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      plan: document.getElementById('gen-plan').value,
+      count: Number(document.getElementById('gen-qty').value || 1),
+      note: document.getElementById('gen-note').value.trim(),
+    })
+  });
+  const d = await r.json();
+  if (d.ok) {
+    document.getElementById('gen-out').textContent = 'Geradas: ' + d.keys.join(', ');
+    loadKeys();
+  }
+}
+async function resetHwid(key) {
+  await fetch('/api/admin/keys/reset-hwid', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({key})
+  });
+  loadKeys();
+}
+async function setRevoke(key, revoke) {
+  await fetch('/api/admin/keys/revoke', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({key, revoke})
+  });
+  loadKeys();
+}
+boot();
+</script>
+</body>
+</html>

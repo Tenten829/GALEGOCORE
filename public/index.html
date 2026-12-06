@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galego Inframe — Acesso &amp; Chaves</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #171a21;
+    --surface-2: #1d212a;
+    --border: #262b36;
+    --text: #f3f0ea;
+    --muted: #8b94a6;
+    --accent: #d92b2b;
+    --accent-hover: #ef3b3b;
+    --ok: #2ea043;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.5; min-height: 100vh;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 56px; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+  }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: 0.4px; display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 10px; height: 10px; background: var(--accent); border-radius: 2px; display: inline-block; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: 18px; }
+  nav a:hover { color: var(--text); }
+  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 14px; font-weight: 700; letter-spacing: -0.5px; }
+  .lead { color: var(--muted); font-size: 16px; max-width: 54ch; margin: 0 0 26px; }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  @media (max-width: 600px) { .plans { grid-template-columns: 1fr; } }
+  .plan { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .plan.featured { border-color: var(--accent); }
+  .plan-name { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  .plan-price { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .plan-desc { font-size: 13px; color: var(--muted); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 22px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;
+  }
+  .tab.active { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  input {
+    width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+  }
+  input.mono { font-family: Consolas, monospace; letter-spacing: 0.6px; text-transform: uppercase; }
+  input:focus { border-color: var(--accent); }
+  button.primary {
+    width: 100%; margin-top: 16px; padding: 11px 14px; border: 0; border-radius: 6px;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+  button.primary:hover { background: var(--accent-hover); }
+  .msg {
+    margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-size: 13px; display: none;
+    border: 1px solid var(--border); background: var(--surface-2);
+  }
+  .msg.ok { display: block; border-color: var(--ok); color: #aff5b4; }
+  .msg.err { display: block; border-color: var(--accent); color: #ffb4b4; }
+  .notes { font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; }
+  .notes ul { margin: 8px 0 0; padding-left: 18px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="brand-mark"></span>Galego Inframe</div>
+    <nav>
+      <a href="/">Portal do cliente</a>
+      <a href="/admin">Painel de chaves</a>
+    </nav>
+  </header>
+
+  <div class="grid">
+    <section>
+      <h1>Automação para Clash Royale com controle por chave.</h1>
+      <p class="lead">
+        Ative sua licença vinculada ao dispositivo, acompanhe a validade do plano e gerencie sua conta antes de liberar o acesso no launcher.
+      </p>
+
+      <div class="plans">
+        <div class="plan">
+          <div class="plan-name">Teste</div>
+          <div class="plan-price">24 horas</div>
+          <div class="plan-desc">Liberação rápida para testar em 1 PC.</div>
+        </div>
+        <div class="plan featured">
+          <div class="plan-name">Mensal</div>
+          <div class="plan-price">30 dias</div>
+          <div class="plan-desc">Uso contínuo com vínculo de HWID e suporte.</div>
+        </div>
+        <div class="plan">
+          <div class="plan-name">Vitalício</div>
+          <div class="plan-price">Sem prazo</div>
+          <div class="plan-desc">Chave permanente para 1 dispositivo.</div>
+        </div>
+      </div>
+
+      <div class="notes">
+        <strong>Como funciona a liberação:</strong>
+        <ul>
+          <li>Crie sua conta ou consulte diretamente sua chave ao lado.</li>
+          <li>No primeiro login dentro do app, a chave fica vinculada ao HWID da máquina.</li>
+          <li>Precisou formatar ou trocar de PC? O administrador reseta o HWID pelo painel.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="check">Consultar chave</button>
+        <button class="tab" data-tab="login">Entrar</button>
+        <button class="tab" data-tab="register">Criar conta</button>
+      </div>
+
+      <form id="form-check">
+        <label for="chk-key">Chave de acesso</label>
+        <input id="chk-key" class="mono" placeholder="GLG-XXXX-XXXX-XXXX" required>
+        <button class="primary" type="submit">Verificar status da chave</button>
+      </form>
+
+      <form id="form-login" class="hidden">
+        <label for="log-email">E-mail ou usuário</label>
+        <input id="log-email" placeholder="voce@exemplo.com" required>
+        <label for="log-pass">Senha</label>
+        <input id="log-pass" type="password" required>
+        <button class="primary" type="submit">Entrar na conta</button>
+      </form>
+
+      <form id="form-register" class="hidden">
+        <label for="reg-user">Usuário</label>
+        <input id="reg-user" placeholder="seu_nome" required>
+        <label for="reg-email">E-mail</label>
+        <input id="reg-email" type="email" placeholder="voce@exemplo.com" required>
+        <label for="reg-pass">Senha (mínimo 6 caracteres)</label>
+        <input id="reg-pass" type="password" minlength="6" required>
+        <button class="primary" type="submit">Criar conta</button>
+      </form>
+
+      <div id="portal-msg" class="msg"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const msg = document.getElementById('portal-msg');
+function showMsg(text, ok) {
+  msg.textContent = text;
+  msg.className = 'msg ' + (ok ? 'ok' : 'err');
+}
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['check', 'login', 'register'].forEach(id => {
+      document.getElementById('form-' + id).classList.toggle('hidden', id !== btn.dataset.tab);
+    });
+    msg.className = 'msg';
+  });
+});
+
+document.getElementById('form-check').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const key = document.getElementById('chk-key').value.trim().toUpperCase();
+  const r = await fetch('/api/key-status?key=' + encodeURIComponent(key));
+  const d = await r.json();
+  if (!d.ok) return showMsg(d.error || 'Chave não encontrada.', false);
+  const k = d.license;
+  showMsg(`Status: ${k.status} | Plano: ${k.plan_label} | Validade: ${k.expires_fmt}`, k.status === 'active' || k.status === 'unused');
+});
+
+document.getElementById('form-login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await fetch('/api/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      login: document.getElementById('log-email').value.trim(),
+      password: document.getElementById('log-pass').value,
+    })
+  });
+  const d = await r.json();
+  if (!d.ok) return showMsg(d.error || 'Falha ao entrar.', false);
+  showMsg(`Bem-vindo, ${d.user.username}. Conta ativa.`, true);
+});
+
+document.getElementById('form-register').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await fetch('/api/register', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      username: document.getElementById('reg-user').value.trim(),
+      email: document.getElementById('reg-email').value.trim(),
+      password: document.getElementById('reg-pass').value,
+    })
+  });
+  const d = await r.json();
+  if (!d.ok) return showMsg(d.error || 'Erro ao criar conta.', false);
+  showMsg(`Conta criada para ${d.user.username}. Agora você já pode entrar.`, true);
+});
+</script>
+</body>
+</html>
