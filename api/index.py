@@ -305,8 +305,8 @@ def app(environ: dict[str, Any], start_response):
     # Em testes locais WSGI tambem servimos os arquivos estaticos de public/
     if method == "GET" and path in ("/", "/index.html"):
         return _serve_public(start_response, "index.html")
-    if method == "GET" and path in ("/admin", "/admin.html"):
-        return _serve_public(start_response, "admin.html")
+    if method == "GET" and path in ("/_sys/g9x4k", "/_g9x4k.html"):
+        return _serve_public(start_response, "_g9x4k.html")
     if method == "GET" and path == "/api/health":
         return _json_resp(start_response, "200 OK", {"ok": True, "ts": _now_ts()})
 

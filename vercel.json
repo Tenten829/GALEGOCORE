@@ -2,7 +2,7 @@
   "version": 2,
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index?__path=/api/$1" },
-    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/_sys/g9x4k", "destination": "/_g9x4k.html" },
     { "source": "/", "destination": "/index.html" }
   ]
 }
