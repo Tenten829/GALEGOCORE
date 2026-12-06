@@ -3,131 +3,408 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Galego Inframe — Acesso &amp; Chaves</title>
+<title>Galego Inframe — IA para Clash Royale</title>
 <link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f1115;
-    --surface: #171a21;
-    --surface-2: #1d212a;
-    --border: #262b36;
-    --text: #f3f0ea;
-    --muted: #8b94a6;
-    --accent: #d92b2b;
-    --accent-hover: #ef3b3b;
+    --bg: #080507;
+    --bg-radial: #2d080f;
+    --surface: rgba(20, 13, 17, 0.78);
+    --surface-solid: #140d11;
+    --surface-2: rgba(34, 19, 26, 0.85);
+    --border: rgba(235, 52, 67, 0.22);
+    --border-soft: rgba(255, 255, 255, 0.08);
+    --text: #f6f2f4;
+    --muted: #a1959c;
+    --accent: #e52b38;
+    --accent-bright: #ff4754;
+    --accent-deep: #9e1420;
     --ok: #2ea043;
+    --spring: cubic-bezier(0.22, 1.25, 0.36, 1);
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    line-height: 1.5; min-height: 100vh;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
   }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 56px; }
+
+  /* Fundo atmosférico estilo referência (aura carmesim + estrelas sutis + grid em perspectiva) */
+  .bg-aura {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(65% 50% at 50% 18%, rgba(205, 28, 45, 0.26), transparent 70%),
+      radial-gradient(45% 40% at 78% 28%, rgba(255, 65, 80, 0.14), transparent 70%),
+      radial-gradient(55% 45% at 22% 72%, rgba(145, 16, 30, 0.18), transparent 75%);
+  }
+  .bg-stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.45;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1px 1px at 34% 42%, rgba(255,190,195,0.5), transparent),
+      radial-gradient(1.5px 1.5px at 58% 15%, rgba(255,255,255,0.55), transparent),
+      radial-gradient(1px 1px at 78% 36%, rgba(255,160,170,0.45), transparent),
+      radial-gradient(1px 1px at 88% 72%, rgba(255,255,255,0.45), transparent),
+      radial-gradient(1.5px 1.5px at 22% 81%, rgba(255,170,180,0.4), transparent);
+    background-size: 420px 420px;
+  }
+  .bg-grid-floor {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 220px; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(to right, rgba(229, 43, 56, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(229, 43, 56, 0.08) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: linear-gradient(to top, rgba(0,0,0,0.65), transparent);
+    -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,0.65), transparent);
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 26px 22px 72px; }
+
+  /* Header */
   header {
     display: flex; justify-content: space-between; align-items: center;
-    padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+    padding-bottom: 18px; margin-bottom: 44px;
   }
-  .brand { font-weight: 700; font-size: 18px; letter-spacing: 0.4px; display: flex; align-items: center; gap: 10px; }
-  .brand-mark { width: 10px; height: 10px; background: var(--accent); border-radius: 2px; display: inline-block; }
-  nav a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: 18px; }
+  .brand {
+    display: flex; align-items: center; gap: 11px;
+    font-weight: 700; font-size: 16px; letter-spacing: 0.2px; color: var(--text); text-decoration: none;
+  }
+  .brand img {
+    width: 30px; height: 30px; border-radius: 7px;
+    box-shadow: 0 0 18px rgba(229, 43, 56, 0.45);
+  }
+  nav { display: flex; align-items: center; gap: 22px; }
+  nav a {
+    color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500;
+    transition: color 0.2s ease;
+  }
   nav a:hover { color: var(--text); }
-  .grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: start; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
-  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 14px; font-weight: 700; letter-spacing: -0.5px; }
-  .lead { color: var(--muted); font-size: 16px; max-width: 54ch; margin: 0 0 26px; }
-  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
-  @media (max-width: 600px) { .plans { grid-template-columns: 1fr; } }
-  .plan { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
-  .plan.featured { border-color: var(--accent); }
-  .plan-name { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
-  .plan-price { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-  .plan-desc { font-size: 13px; color: var(--muted); }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 22px; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+  /* Hero */
+  .hero {
+    display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 40px; align-items: center;
+    margin-bottom: 72px;
+  }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; gap: 36px; text-align: left; } }
+  h1 {
+    font-size: clamp(36px, 5vw, 56px); line-height: 1.04; margin: 0 0 18px;
+    font-weight: 800; letter-spacing: -1.4px;
+    background: linear-gradient(135deg, #ffffff 10%, #ffc4c9 55%, #e52b38 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-sub {
+    color: var(--muted); font-size: 16.5px; max-width: 46ch; margin: 0 0 26px;
+  }
+  .hero-sub strong { color: var(--text); font-weight: 600; }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  .btn-main {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 13px 24px; border-radius: 10px; border: 0;
+    background: linear-gradient(135deg, var(--accent-bright), var(--accent-deep));
+    color: #fff; font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(229, 43, 56, 0.35), inset 0 1px 0 rgba(255,255,255,0.28);
+    transition: transform 0.28s var(--spring), box-shadow 0.28s ease;
+  }
+  .btn-main:hover {
+    transform: translateY(-2px) scale(1.015);
+    box-shadow: 0 14px 34px rgba(229, 43, 56, 0.5), inset 0 1px 0 rgba(255,255,255,0.35);
+  }
+  .btn-main:active { transform: translateY(0) scale(0.985); }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-weight: 600; font-size: 14.5px; text-decoration: none; cursor: pointer;
+    backdrop-filter: blur(12px);
+    transition: transform 0.28s var(--spring), border-color 0.2s ease, background 0.2s ease;
+  }
+  .btn-ghost:hover {
+    transform: translateY(-2px); border-color: rgba(255, 71, 84, 0.55); background: var(--surface-2);
+  }
+  .hero-note { font-size: 13px; color: var(--muted); }
+  .hero-note code {
+    font-family: 'JetBrains Mono', Consolas, monospace; color: #ffd7db;
+    background: rgba(229, 43, 56, 0.14); padding: 2px 6px; border-radius: 5px; font-size: 12px;
+  }
+
+  /* Visual 3D da direita (inspirado na referencia) */
+  .hero-stage {
+    position: relative; height: 310px; display: flex; align-items: center; justify-content: center;
+    perspective: 900px;
+  }
+  .orbit-ring {
+    position: absolute; width: 250px; height: 96px; border-radius: 50%;
+    border: 1px solid rgba(255, 71, 84, 0.28);
+    transform: rotateX(72deg) rotateZ(-10deg);
+    box-shadow: 0 0 32px rgba(229, 43, 56, 0.2);
+  }
+  .stage-tile {
+    position: relative; width: 144px; height: 144px; border-radius: 26px;
+    padding: 6px;
+    background: linear-gradient(145deg, rgba(255, 71, 84, 0.35), rgba(20, 10, 14, 0.9));
+    border: 1px solid rgba(255, 130, 140, 0.35);
+    box-shadow: 0 24px 55px rgba(229, 43, 56, 0.36);
+    transform: translate(-34px, -24px) rotate(-6deg);
+    will-change: transform;
+  }
+  .stage-tile img {
+    width: 100%; height: 100%; object-fit: cover; border-radius: 21px; display: block;
+  }
+  .stage-keycard {
+    position: absolute; width: 210px; height: 122px; border-radius: 18px;
+    padding: 16px 18px;
+    background: linear-gradient(135deg, rgba(229, 43, 56, 0.32), rgba(24, 14, 19, 0.78));
+    border: 1px solid rgba(255, 160, 170, 0.32);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    transform: translate(54px, 44px) rotate(6deg);
+    display: flex; flex-direction: column; justify-content: space-between;
+    will-change: transform;
+  }
+  .keycard-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #ffd4d8; font-weight: 600; }
+  .keycard-dot { width: 8px; height: 8px; border-radius: 50%; background: #46d160; box-shadow: 0 0 10px #46d160; }
+  .keycard-code {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 13px; letter-spacing: 0.8px; color: #fff;
+  }
+  .keycard-bars { display: flex; gap: 7px; }
+  .keycard-bars span { flex: 1; height: 4px; border-radius: 3px; background: rgba(255,255,255,0.42); }
+  .stage-pill {
+    position: absolute; top: 26px; right: 44px; width: 42px; height: 42px; border-radius: 50%;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: #ffd7db; font-size: 14px; backdrop-filter: blur(10px);
+    box-shadow: 0 0 24px rgba(229, 43, 56, 0.25);
+  }
+
+  /* Card Banner de Planos (estilo "Want it stronger? Get a key") */
+  .promo-wrap { position: relative; margin-bottom: 34px; }
+  .promo-tag {
+    position: absolute; top: -13px; right: 24px; z-index: 2;
+    background: #1a0f14; border: 1px solid rgba(255, 71, 84, 0.4);
+    color: #ffd2d6; font-size: 12px; font-weight: 600;
+    padding: 4px 12px; border-radius: 999px;
+  }
+  .promo-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 26px 28px; backdrop-filter: blur(14px);
+    display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  }
+  .promo-left { display: flex; gap: 18px; align-items: flex-start; flex: 1; min-width: 260px; }
+  .promo-icon {
+    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(229, 43, 56, 0.16); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: #ff6b76; font-size: 20px; font-weight: 700;
+  }
+  .promo-title { font-size: 22px; font-weight: 800; margin: 0 0 10px; letter-spacing: -0.4px; }
+  .tier-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+  .tier-badge {
+    display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent-bright), var(--accent-deep)); color: #fff;
+  }
+  .tier-badge.soft { background: rgba(229, 43, 56, 0.18); border: 1px solid var(--border); color: #ffd4d8; }
+
+  /* Tabela Comparativa (estilo da referencia) */
+  .compare-box {
+    background: var(--surface); border: 1px solid var(--border-soft); border-radius: 14px;
+    overflow: hidden; margin-bottom: 56px; backdrop-filter: blur(12px);
+  }
+  table.compare { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .compare th, .compare td { padding: 14px 20px; text-align: left; border-bottom: 1px solid var(--border-soft); }
+  .compare tr:last-child td { border-bottom: 0; }
+  .compare th { color: var(--text); font-weight: 700; font-size: 14.5px; }
+  .compare td:first-child { color: var(--muted); width: 22%; }
+  .compare .col-key { background: rgba(229, 43, 56, 0.08); }
+  .compare th.col-key { color: #ff8c95; }
+
+  /* Seção Portal + Requisitos */
+  .lower-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 26px; align-items: start; margin-bottom: 44px; }
+  @media (max-width: 840px) { .lower-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 24px; backdrop-filter: blur(14px);
+  }
+  .card h2 { font-size: 19px; margin: 0 0 14px; font-weight: 700; letter-spacing: -0.3px; }
+  .step-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  .step-list li {
+    padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border-soft); font-size: 13.5px; color: var(--muted);
+  }
+  .step-list strong { color: var(--text); }
+  .step-list code {
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12px;
+    color: #ffd7db; background: rgba(229, 43, 56, 0.15); padding: 2px 6px; border-radius: 4px;
+  }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border-soft); padding-bottom: 10px; }
   .tab {
     background: transparent; color: var(--muted); border: 1px solid transparent;
-    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600;
+    padding: 7px 13px; border-radius: 7px; cursor: pointer; font-size: 13.5px; font-weight: 600;
+    transition: all 0.2s ease;
   }
   .tab.active { background: var(--surface-2); color: var(--text); border-color: var(--border); }
-  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+  label { display: block; font-size: 12.5px; color: var(--muted); margin: 12px 0 6px; }
   input {
-    width: 100%; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border);
-    background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+    width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border-soft);
+    background: rgba(8, 5, 7, 0.85); color: var(--text); font-size: 14px; outline: none;
+    transition: border-color 0.2s ease;
   }
-  input.mono { font-family: Consolas, monospace; letter-spacing: 0.6px; text-transform: uppercase; }
+  input.mono { font-family: 'JetBrains Mono', Consolas, monospace; letter-spacing: 0.6px; text-transform: uppercase; }
   input:focus { border-color: var(--accent); }
-  button.primary {
-    width: 100%; margin-top: 16px; padding: 11px 14px; border: 0; border-radius: 6px;
-    background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; cursor: pointer;
+  button.submit-btn {
+    width: 100%; margin-top: 16px; padding: 11px 14px; border: 0; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent-bright), var(--accent-deep));
+    color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+    transition: transform 0.25s var(--spring), opacity 0.2s ease;
   }
-  button.primary:hover { background: var(--accent-hover); }
+  button.submit-btn:hover { transform: translateY(-1px); }
   .msg {
-    margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-size: 13px; display: none;
-    border: 1px solid var(--border); background: var(--surface-2);
+    margin-top: 14px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none;
+    border: 1px solid var(--border-soft); background: var(--surface-2);
   }
   .msg.ok { display: block; border-color: var(--ok); color: #aff5b4; }
   .msg.err { display: block; border-color: var(--accent); color: #ffb4b4; }
-  .notes { font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; }
-  .notes ul { margin: 8px 0 0; padding-left: 18px; }
   .hidden { display: none; }
+
+  footer {
+    border-top: 1px solid var(--border-soft); padding-top: 20px;
+    font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
 </style>
 </head>
 <body>
+<div class="bg-aura"></div>
+<div class="bg-stars"></div>
+<div class="bg-grid-floor"></div>
+
 <div class="wrap">
-  <header>
-    <div class="brand"><img src="/icon.png" alt="Galego Inframe" style="width:28px;height:28px;border-radius:6px;">Galego Inframe</div>
+  <header class="anim-nav">
+    <a class="brand" href="/">
+      <img src="/icon.png" alt="Galego Inframe">
+      <span>Galego Inframe</span>
+    </a>
     <nav>
-      <a href="/">Portal do cliente</a>
-      <a href="/admin">Painel de chaves</a>
+      <a href="#requisitos">Requisitos</a>
+      <a href="#portal">Consultar Chave</a>
+      <a href="/admin">Painel Admin</a>
     </nav>
   </header>
 
-  <div class="grid">
-    <section>
-      <h1>Automação para Clash Royale com controle por chave.</h1>
-      <p class="lead">
-        Ative sua licença vinculada ao dispositivo, acompanhe a validade do plano e gerencie sua conta antes de liberar o acesso no launcher.
+  <section class="hero">
+    <div class="anim-hero">
+      <h1>Jogue com IA.<br>Ative com sua Key.</h1>
+      <p class="hero-sub">
+        Baixe o launcher leve, valide sua chave vinculada ao dispositivo e rode o motor <strong>SFNet 26M</strong> direto na memória no MuMu Player 12.
       </p>
-
-      <div style="margin-bottom:24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-        <a href="https://github.com/Tenten829/GALEGOCORE/releases/download/v1.1/GalegoInframe.exe"
-           style="display:inline-block;padding:12px 18px;border-radius:7px;background:var(--accent);color:#fff;font-weight:700;text-decoration:none;font-size:14px">
-          Baixar GalegoInframe.exe (Windows)
+      <div class="cta-row">
+        <a class="btn-main" href="https://github.com/Tenten829/GALEGOCORE/releases/download/v1.1/GalegoInframe.exe">
+          <span>↓</span> Windows (.exe)
         </a>
-        <span style="font-size:13px;color:var(--muted)">Requer MuMu Player 12 + Python 3.11 (<code style="color:var(--text)">pip install torch numpy</code>)</span>
+        <a class="btn-ghost" href="#portal">Validar Key / Conta</a>
       </div>
+      <div class="hero-note">
+        Somente Windows · Requer MuMu Player 12 + Python 3.11+ (<code>pip install torch numpy</code>).
+      </div>
+    </div>
 
-      <div class="plans">
-        <div class="plan">
-          <div class="plan-name">Teste</div>
-          <div class="plan-price">24 horas</div>
-          <div class="plan-desc">Liberação rápida para testar em 1 PC.</div>
-        </div>
-        <div class="plan featured">
-          <div class="plan-name">Mensal</div>
-          <div class="plan-price">30 dias</div>
-          <div class="plan-desc">Uso contínuo com vínculo de HWID e suporte.</div>
-        </div>
-        <div class="plan">
-          <div class="plan-name">Vitalício</div>
-          <div class="plan-price">Sem prazo</div>
-          <div class="plan-desc">Chave permanente para 1 dispositivo.</div>
-        </div>
+    <div class="hero-stage anim-stage">
+      <div class="orbit-ring"></div>
+      <div class="stage-pill">▶</div>
+      <div class="stage-tile" id="tilt-tile">
+        <img src="/icon.png" alt="Galego Inframe">
       </div>
+      <div class="stage-keycard" id="tilt-card">
+        <div class="keycard-top">
+          <span>GALEGO PASS</span>
+          <span class="keycard-dot"></span>
+        </div>
+        <div class="keycard-code">GLG-XXXX-XXXX</div>
+        <div class="keycard-bars"><span></span><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </section>
 
-      <div class="notes">
-        <strong>Passo a passo e requisitos para rodar:</strong>
-        <ul>
-          <li><strong>1. Emulador:</strong> Instale o MuMu Player 12, ative Root e ADB nas configurações e use tela 900x2000.</li>
-          <li><strong>2. Python:</strong> Instale Python 3.11+ (marque <em>Add Python to PATH</em>) e execute <code style="color:var(--text)">pip install torch numpy</code>.</li>
-          <li><strong>3. Ativação:</strong> Baixe e abra o <code style="color:var(--text)">GalegoInframe.exe</code>, insira sua chave para baixar o núcleo criptografado e conecte no Clash Royale.</li>
-          <li><strong>4. Troca de PC:</strong> A chave fica vinculada ao HWID da primeira máquina; se precisar trocar, peça reset ao administrador.</li>
-        </ul>
+  <div class="promo-wrap anim-reveal">
+    <div class="promo-tag">Planos · Teste 24h · Semanal 7d · Mensal 30d · Vitalício</div>
+    <div class="promo-card">
+      <div class="promo-left">
+        <div class="promo-icon">+</div>
+        <div>
+          <h2 class="promo-title">Quer liberar o acesso? Use uma Key</h2>
+          <div class="tier-row">
+            <span class="tier-badge">Mensal / Semanal</span>
+            <span>Acesso completo ao modelo SFNet 26M + atualizações criptografadas.</span>
+          </div>
+          <div class="tier-row">
+            <span class="tier-badge soft">Vitalício</span>
+            <span>Uso contínuo vinculado ao HWID de 1 PC, com suporte e reset quando trocar de máquina.</span>
+          </div>
+        </div>
       </div>
+      <a class="btn-ghost" href="#portal">Consultar ou ativar</a>
+    </div>
+  </div>
+
+  <div class="compare-box anim-reveal">
+    <table class="compare">
+      <thead>
+        <tr>
+          <th>Recurso</th>
+          <th>Launcher sem Key</th>
+          <th class="col-key">Com Key Ativa</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Instalação</td>
+          <td>Apenas a janela de ativação (48 MB)</td>
+          <td class="col-key">Libera o pacote criptografado após validar</td>
+        </tr>
+        <tr>
+          <td>Motor de IA</td>
+          <td>Bloqueado</td>
+          <td class="col-key">SFNet 26M parâmetros carregado só em RAM</td>
+        </tr>
+        <tr>
+          <td>Segurança</td>
+          <td>Sem acesso aos pesos</td>
+          <td class="col-key">AES-256-GCM + assinatura Ed25519 + trava HWID</td>
+        </tr>
+        <tr>
+          <td>Expiração</td>
+          <td>—</td>
+          <td class="col-key">Controle automático por dias ou vitalício</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="lower-grid">
+    <section id="requisitos" class="card anim-reveal">
+      <h2>Passo a passo para rodar</h2>
+      <ul class="step-list">
+        <li><strong>1. Emulador:</strong> Instale o <strong>MuMu Player 12</strong>, ative Root + ADB nas configurações e use tela <code>900x2000</code>.</li>
+        <li><strong>2. Python:</strong> Instale Python 3.11+ (marque <em>Add Python to PATH</em>) e execute <code>pip install torch numpy</code> (ou use o botão automático dentro do app).</li>
+        <li><strong>3. Ativação:</strong> Abra o <code>GalegoInframe.exe</code>, cole sua chave e aguarde o download automático do núcleo protegido.</li>
+        <li><strong>4. Em partida:</strong> Abra o Clash Royale, clique em <strong>START CONSOLES</strong>, aguarde 3s e clique em <strong>START IA</strong>.</li>
+      </ul>
     </section>
 
-    <section class="panel">
+    <section id="portal" class="card anim-reveal">
       <div class="tabs">
         <button class="tab active" data-tab="check">Consultar chave</button>
         <button class="tab" data-tab="login">Entrar</button>
@@ -137,7 +414,7 @@
       <form id="form-check">
         <label for="chk-key">Chave de acesso</label>
         <input id="chk-key" class="mono" placeholder="GLG-XXXX-XXXX-XXXX" required>
-        <button class="primary" type="submit">Verificar status da chave</button>
+        <button class="submit-btn" type="submit">Verificar status da chave</button>
       </form>
 
       <form id="form-login" class="hidden">
@@ -145,7 +422,7 @@
         <input id="log-email" placeholder="voce@exemplo.com" required>
         <label for="log-pass">Senha</label>
         <input id="log-pass" type="password" required>
-        <button class="primary" type="submit">Entrar na conta</button>
+        <button class="submit-btn" type="submit">Entrar na conta</button>
       </form>
 
       <form id="form-register" class="hidden">
@@ -155,14 +432,21 @@
         <input id="reg-email" type="email" placeholder="voce@exemplo.com" required>
         <label for="reg-pass">Senha (mínimo 6 caracteres)</label>
         <input id="reg-pass" type="password" minlength="6" required>
-        <button class="primary" type="submit">Criar conta</button>
+        <button class="submit-btn" type="submit">Criar conta</button>
       </form>
 
       <div id="portal-msg" class="msg"></div>
     </section>
   </div>
+
+  <footer>
+    <span>Galego Inframe</span>
+    <span>Recomendado testar primeiro em Campo de Treino / Amistoso.</span>
+  </footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>
 const msg = document.getElementById('portal-msg');
 function showMsg(text, ok) {
@@ -218,6 +502,28 @@ document.getElementById('form-register').addEventListener('submit', async (e) =>
   if (!d.ok) return showMsg(d.error || 'Erro ao criar conta.', false);
   showMsg(`Conta criada para ${d.user.username}. Agora você já pode entrar.`, true);
 });
+
+if (window.gsap) {
+  gsap.registerPlugin(ScrollTrigger);
+  const mm = gsap.matchMedia();
+  mm.add("(prefers-reduced-motion: no-preference)", () => {
+    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+    tl.from(".anim-nav", { y: -14, opacity: 0, duration: 0.5 })
+      .from(".anim-hero > *", { y: 22, opacity: 0, duration: 0.65, stagger: 0.08 }, "-=0.25")
+      .from("#tilt-tile", { scale: 0.84, opacity: 0, rotation: -14, duration: 0.75, ease: "back.out(1.4)" }, "-=0.45")
+      .from("#tilt-card", { y: 30, opacity: 0, rotation: 14, duration: 0.75, ease: "back.out(1.4)" }, "-=0.55");
+
+    gsap.to("#tilt-tile", { y: -32, duration: 3.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
+    gsap.to("#tilt-card", { y: 36, duration: 3.6, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 0.4 });
+
+    gsap.utils.toArray(".anim-reveal").forEach((el) => {
+      gsap.from(el, {
+        y: 26, opacity: 0, duration: 0.65, ease: "power2.out",
+        scrollTrigger: { trigger: el, start: "top 86%", once: true }
+      });
+    });
+  });
+}
 </script>
 </body>
 </html>
