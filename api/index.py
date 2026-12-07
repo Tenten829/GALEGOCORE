@@ -379,13 +379,15 @@ def app(environ: dict[str, Any], start_response):
             rows = db.fetchall("SELECT id, ts, source, result, crowns_my, crowns_opp, frames_count, size_bytes FROM training_replays ORDER BY id DESC LIMIT 200")
             stats = db.fetchone("SELECT COUNT(*) AS cnt, COALESCE(SUM(size_bytes), 0) AS total_bytes FROM training_replays") or {}
             human_cnt = sum(1 for r in rows if r.get("source") == "human")
-            ai_cnt = sum(1 for r in rows if r.get("source") == "ai_win")
+            ai_win_cnt = sum(1 for r in rows if r.get("source") == "ai_win")
+            ai_loss_cnt = sum(1 for r in rows if r.get("source") == "ai_loss")
             return _json_resp(start_response, "200 OK", {
                 "ok": True,
                 "count": int(stats.get("cnt") or 0),
                 "total_bytes": int(stats.get("total_bytes") or 0),
                 "human_count": human_cnt,
-                "ai_win_count": ai_cnt,
+                "ai_win_count": ai_win_cnt,
+                "ai_loss_count": ai_loss_cnt,
                 "items": rows,
             })
 
@@ -546,7 +548,7 @@ def app(environ: dict[str, Any], start_response):
             source = str(data.get("source") or "").strip()
             result = str(data.get("result") or "").strip()
             payload_b64 = str(data.get("payload_b64") or "").strip()
-            if source not in ("human", "ai_win") or result not in ("win", "loss", "draw"):
+            if source not in ("human", "ai_win", "ai_loss") or result not in ("win", "loss", "draw"):
                 return _json_resp(start_response, "400 Bad Request", {"ok": False, "error": "Metadados invalidos."})
             if not payload_b64 or len(payload_b64) > 650_000:
                 return _json_resp(start_response, "413 Payload Too Large", {"ok": False, "error": "Replay muito grande."})
@@ -556,12 +558,12 @@ def app(environ: dict[str, Any], start_response):
                     return _json_resp(start_response, "403 Forbidden", {"ok": False, "error": "Licenca invalida."})
             else:
                 return _json_resp(start_response, "403 Forbidden", {"ok": False, "error": "Licenca obrigatoria."})
-            # Limite rolante: max 300 replays ou 45 MB (prioriza partidas humanas sobre ai_win)
+            # Limite rolante: max 2000 replays ou 250 MB (prioriza partidas humanas e vitórias sobre derrotas)
             stats = db.fetchone("SELECT COUNT(*) AS cnt, COALESCE(SUM(size_bytes), 0) AS total_bytes FROM training_replays") or {}
             cnt = int(stats.get("cnt") or 0)
             tot = int(stats.get("total_bytes") or 0)
-            if cnt >= 300 or tot >= 45_000_000:
-                victim = db.fetchone("SELECT id FROM training_replays ORDER BY CASE WHEN source='ai_win' THEN 0 ELSE 1 END, id ASC LIMIT 1")
+            if cnt >= 2000 or tot >= 250_000_000:
+                victim = db.fetchone("SELECT id FROM training_replays ORDER BY CASE WHEN source='ai_loss' THEN 0 WHEN source='ai_win' THEN 1 ELSE 2 END, id ASC LIMIT 1")
                 if victim:
                     db.execute("DELETE FROM training_replays WHERE id=?", (victim["id"],))
             size_b = len(payload_b64)

@@ -245,7 +245,7 @@ async function loadReplayStats() {
     if (!d.ok) return;
     const mb = (d.total_bytes / (1024 * 1024)).toFixed(2);
     document.getElementById('rep-stats').textContent =
-      `${d.count} partidas salvas (${mb} MB / limite 45 MB) — ${d.human_count} humanas, ${d.ai_win_count} vitórias IA`;
+      `${d.count} partidas salvas (${mb} MB / limite 250 MB) — ${d.human_count} humanas, ${d.ai_win_count} vitórias IA, ${d.ai_loss_count || 0} derrotas IA`;
   } catch (e) {}
 }
 async function purgeReplays() {
