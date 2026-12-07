@@ -545,6 +545,7 @@ def app(environ: dict[str, Any], start_response):
         if path == "/api/replays/upload":
             key = str(data.get("key") or "").strip().upper()
             hwid = str(data.get("hwid") or "").strip()
+            token = str(data.get("token") or "").strip()
             source = str(data.get("source") or "").strip()
             result = str(data.get("result") or "").strip()
             payload_b64 = str(data.get("payload_b64") or "").strip()
@@ -552,7 +553,10 @@ def app(environ: dict[str, Any], start_response):
                 return _json_resp(start_response, "400 Bad Request", {"ok": False, "error": "Metadados invalidos."})
             if not payload_b64 or len(payload_b64) > 650_000:
                 return _json_resp(start_response, "413 Payload Too Large", {"ok": False, "error": "Replay muito grande."})
-            if key and len(hwid) >= 8:
+            tok_data = _verify_token(token) if token else None
+            if tok_data:
+                pass
+            elif key and len(hwid) >= 8:
                 lic = db.fetchone("SELECT * FROM licenses WHERE key_code=?", (key,))
                 if not lic or _effective_status(lic) != "active":
                     return _json_resp(start_response, "403 Forbidden", {"ok": False, "error": "Licenca invalida."})
