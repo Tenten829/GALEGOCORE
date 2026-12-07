@@ -186,6 +186,17 @@ class DB:
                 download_url TEXT NOT NULL,
                 notes TEXT
             )""",
+            f"""CREATE TABLE IF NOT EXISTS training_replays (
+                id {pk},
+                ts BIGINT NOT NULL,
+                source TEXT NOT NULL,
+                result TEXT NOT NULL,
+                crowns_my INTEGER DEFAULT 0,
+                crowns_opp INTEGER DEFAULT 0,
+                frames_count INTEGER DEFAULT 0,
+                size_bytes INTEGER DEFAULT 0,
+                payload_b64 TEXT NOT NULL
+            )""",
         ]
         for s in stmts:
             cur.execute(s)
@@ -355,6 +366,29 @@ def app(environ: dict[str, Any], start_response):
             rows = db.fetchall("SELECT * FROM licenses ORDER BY id DESC")
             return _json_resp(start_response, "200 OK", {"ok": True, "keys": [_row_to_dict(r) for r in rows]})
 
+        if method == "GET" and path == "/api/admin/replays":
+            if not _admin_from_cookie(environ):
+                return _json_resp(start_response, "401 Unauthorized", {"ok": False, "error": "Nao autorizado."})
+            qs = parse_qs(environ.get("QUERY_STRING", ""))
+            dl_id = qs.get("download_id", [""])[0].strip()
+            if dl_id.isdigit():
+                row = db.fetchone("SELECT id, ts, source, result, crowns_my, crowns_opp, frames_count, size_bytes, payload_b64 FROM training_replays WHERE id=?", (int(dl_id),))
+                if not row:
+                    return _json_resp(start_response, "404 Not Found", {"ok": False, "error": "Replay nao encontrado."})
+                return _json_resp(start_response, "200 OK", {"ok": True, "replay": row})
+            rows = db.fetchall("SELECT id, ts, source, result, crowns_my, crowns_opp, frames_count, size_bytes FROM training_replays ORDER BY id DESC LIMIT 200")
+            stats = db.fetchone("SELECT COUNT(*) AS cnt, COALESCE(SUM(size_bytes), 0) AS total_bytes FROM training_replays") or {}
+            human_cnt = sum(1 for r in rows if r.get("source") == "human")
+            ai_cnt = sum(1 for r in rows if r.get("source") == "ai_win")
+            return _json_resp(start_response, "200 OK", {
+                "ok": True,
+                "count": int(stats.get("cnt") or 0),
+                "total_bytes": int(stats.get("total_bytes") or 0),
+                "human_count": human_cnt,
+                "ai_win_count": ai_cnt,
+                "items": rows,
+            })
+
         if method != "POST":
             return _json_resp(start_response, "404 Not Found", {"ok": False, "error": "Rota nao encontrada."})
 
@@ -505,6 +539,57 @@ def app(environ: dict[str, Any], start_response):
             db.execute("INSERT INTO app_releases (ts, version, download_url, notes) VALUES (?, ?, ?, ?)", (_now_ts(), ver, dl, notes))
             db.commit()
             return _json_resp(start_response, "200 OK", {"ok": True, "version": ver})
+
+        if path == "/api/replays/upload":
+            key = str(data.get("key") or "").strip().upper()
+            hwid = str(data.get("hwid") or "").strip()
+            source = str(data.get("source") or "").strip()
+            result = str(data.get("result") or "").strip()
+            payload_b64 = str(data.get("payload_b64") or "").strip()
+            if source not in ("human", "ai_win") or result not in ("win", "loss", "draw"):
+                return _json_resp(start_response, "400 Bad Request", {"ok": False, "error": "Metadados invalidos."})
+            if not payload_b64 or len(payload_b64) > 650_000:
+                return _json_resp(start_response, "413 Payload Too Large", {"ok": False, "error": "Replay muito grande."})
+            if key and len(hwid) >= 8:
+                lic = db.fetchone("SELECT * FROM licenses WHERE key_code=?", (key,))
+                if not lic or _effective_status(lic) != "active":
+                    return _json_resp(start_response, "403 Forbidden", {"ok": False, "error": "Licenca invalida."})
+            else:
+                return _json_resp(start_response, "403 Forbidden", {"ok": False, "error": "Licenca obrigatoria."})
+            # Limite rolante: max 300 replays ou 45 MB (prioriza partidas humanas sobre ai_win)
+            stats = db.fetchone("SELECT COUNT(*) AS cnt, COALESCE(SUM(size_bytes), 0) AS total_bytes FROM training_replays") or {}
+            cnt = int(stats.get("cnt") or 0)
+            tot = int(stats.get("total_bytes") or 0)
+            if cnt >= 300 or tot >= 45_000_000:
+                victim = db.fetchone("SELECT id FROM training_replays ORDER BY CASE WHEN source='ai_win' THEN 0 ELSE 1 END, id ASC LIMIT 1")
+                if victim:
+                    db.execute("DELETE FROM training_replays WHERE id=?", (victim["id"],))
+            size_b = len(payload_b64)
+            db.execute(
+                "INSERT INTO training_replays (ts, source, result, crowns_my, crowns_opp, frames_count, size_bytes, payload_b64) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    _now_ts(),
+                    source,
+                    result,
+                    int(data.get("crowns_my") or 0),
+                    int(data.get("crowns_opp") or 0),
+                    int(data.get("frames_count") or 0),
+                    size_b,
+                    payload_b64,
+                ),
+            )
+            db.commit()
+            return _json_resp(start_response, "200 OK", {"ok": True, "stored": True})
+
+        if path == "/api/admin/replays":
+            if not _admin_from_cookie(environ):
+                return _json_resp(start_response, "401 Unauthorized", {"ok": False, "error": "Nao autorizado."})
+            action = str(data.get("action") or "").strip()
+            if action == "purge":
+                db.execute("DELETE FROM training_replays")
+                db.commit()
+                return _json_resp(start_response, "200 OK", {"ok": True, "purged": True})
+            return _json_resp(start_response, "400 Bad Request", {"ok": False, "error": "Acao invalida."})
 
         if path == "/api/admin/keys/revoke":
             if not _admin_from_cookie(environ):

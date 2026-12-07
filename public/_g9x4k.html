@@ -145,6 +145,19 @@
     </div>
 
     <div class="box">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h3 style="margin:0 0 4px">Coleta de Treino (IA)</h3>
+          <div id="rep-stats" class="mono" style="color:#9ba1b3">Carregando...</div>
+        </div>
+        <div class="row">
+          <button onclick="loadReplayStats()">Atualizar</button>
+          <button onclick="purgeReplays()" style="border-color:#c62828;color:#ffb4ab">Limpar replays</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
         <h3 style="margin:0">Chaves emitidas</h3>
         <input id="filter" placeholder="Filtrar por chave ou nota..." oninput="renderTable()">
@@ -172,6 +185,7 @@ async function boot() {
     document.title = 'Galego Inframe — Console';
     loadKeys();
     loadReleaseInfo();
+    loadReplayStats();
   }
 }
 async function doSetup() {
@@ -223,6 +237,25 @@ async function publishRelease() {
   const d = await r.json();
   out.style.color = d.ok ? '#7ee787' : '#ffa198';
   out.textContent = d.ok ? `Aviso publicado para v${d.version} — todos os .exe antigos serão notificados ao abrir.` : (d.error || 'Erro');
+}
+async function loadReplayStats() {
+  try {
+    const r = await fetch('/api/admin/replays');
+    const d = await r.json();
+    if (!d.ok) return;
+    const mb = (d.total_bytes / (1024 * 1024)).toFixed(2);
+    document.getElementById('rep-stats').textContent =
+      `${d.count} partidas salvas (${mb} MB / limite 45 MB) — ${d.human_count} humanas, ${d.ai_win_count} vitórias IA`;
+  } catch (e) {}
+}
+async function purgeReplays() {
+  if (!confirm('Apagar todos os replays de treino da nuvem?')) return;
+  const r = await fetch('/api/admin/replays', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ action: 'purge' })
+  });
+  const d = await r.json();
+  if (d.ok) loadReplayStats();
 }
 async function loadKeys() {
   const r = await fetch('/api/admin/keys');
