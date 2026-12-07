@@ -179,6 +179,13 @@ class DB:
                 hwid_hash TEXT,
                 detail TEXT
             )""",
+            f"""CREATE TABLE IF NOT EXISTS app_releases (
+                id {pk},
+                ts BIGINT NOT NULL,
+                version TEXT NOT NULL,
+                download_url TEXT NOT NULL,
+                notes TEXT
+            )""",
         ]
         for s in stmts:
             cur.execute(s)
@@ -319,6 +326,24 @@ def app(environ: dict[str, Any], start_response):
             if not row:
                 return _json_resp(start_response, "404 Not Found", {"ok": False, "error": "Chave nao encontrada."})
             return _json_resp(start_response, "200 OK", {"ok": True, "license": _row_to_dict(row)})
+
+        if method == "GET" and path == "/api/version":
+            rel = db.fetchone("SELECT version, download_url, notes, ts FROM app_releases ORDER BY id DESC LIMIT 1")
+            if rel:
+                return _json_resp(start_response, "200 OK", {
+                    "ok": True,
+                    "version": rel["version"],
+                    "download_url": rel["download_url"],
+                    "notes": rel.get("notes") or "",
+                    "ts": rel.get("ts") or 0,
+                })
+            return _json_resp(start_response, "200 OK", {
+                "ok": True,
+                "version": os.environ.get("APP_VERSION", "1.2.0"),
+                "download_url": os.environ.get("APP_DOWNLOAD_URL", "https://github.com/Tenten829/GALEGOCORE/releases/download/v1.1/GalegoInframe.exe"),
+                "notes": os.environ.get("APP_UPDATE_NOTES", ""),
+                "ts": 0,
+            })
 
         if method == "GET" and path == "/api/admin/state":
             has_adm = db.fetchone("SELECT id FROM users WHERE role='admin' LIMIT 1") is not None
@@ -468,6 +493,18 @@ def app(environ: dict[str, Any], start_response):
             db.execute("INSERT INTO audit_logs (ts, event, key_code, hwid_hash, detail) VALUES (?, ?, ?, ?, ?)", (_now_ts(), "hwid_reset", key, "", "admin reset"))
             db.commit()
             return _json_resp(start_response, "200 OK", {"ok": True})
+
+        if path == "/api/admin/release":
+            if not _admin_from_cookie(environ):
+                return _json_resp(start_response, "401 Unauthorized", {"ok": False, "error": "Nao autorizado."})
+            ver = str(data.get("version") or "").strip()
+            dl = str(data.get("download_url") or "https://github.com/Tenten829/GALEGOCORE/releases/download/v1.1/GalegoInframe.exe").strip()
+            notes = str(data.get("notes") or "").strip()
+            if not ver:
+                return _json_resp(start_response, "400 Bad Request", {"ok": False, "error": "Informe a versao (ex: 1.3.0)."})
+            db.execute("INSERT INTO app_releases (ts, version, download_url, notes) VALUES (?, ?, ?, ?)", (_now_ts(), ver, dl, notes))
+            db.commit()
+            return _json_resp(start_response, "200 OK", {"ok": True, "version": ver})
 
         if path == "/api/admin/keys/revoke":
             if not _admin_from_cookie(environ):

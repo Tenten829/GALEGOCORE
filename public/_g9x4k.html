@@ -134,6 +134,17 @@
     </div>
 
     <div class="box">
+      <h3 style="margin-top:0">Notificar atualização no .exe</h3>
+      <div class="row">
+        <div><label>Versão nova</label><input id="rel-ver" placeholder="1.3.0" style="width:110px"></div>
+        <div style="flex:1;min-width:220px"><label>Link de download</label><input id="rel-url" style="width:100%" value="https://github.com/Tenten829/GALEGOCORE/releases/download/v1.1/GalegoInframe.exe"></div>
+        <div style="flex:1;min-width:220px"><label>Novidades</label><input id="rel-notes" style="width:100%" placeholder="Ex: Melhorias na IA e modo AFK"></div>
+        <button class="primary" onclick="publishRelease()">Publicar aviso</button>
+      </div>
+      <div id="rel-out" class="mono" style="margin-top:10px;color:#7ee787"></div>
+    </div>
+
+    <div class="box">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
         <h3 style="margin:0">Chaves emitidas</h3>
         <input id="filter" placeholder="Filtrar por chave ou nota..." oninput="renderTable()">
@@ -160,6 +171,7 @@ async function boot() {
   if (d.authed) {
     document.title = 'Galego Inframe — Console';
     loadKeys();
+    loadReleaseInfo();
   }
 }
 async function doSetup() {
@@ -186,6 +198,31 @@ async function doLogin() {
   const d = await r.json();
   if (!d.ok) return document.getElementById('ad-err').textContent = d.error;
   boot();
+}
+async function loadReleaseInfo() {
+  try {
+    const r = await fetch('/api/version');
+    const d = await r.json();
+    if (d.ok) {
+      document.getElementById('rel-ver').value = d.version || '';
+      document.getElementById('rel-url').value = d.download_url || '';
+      document.getElementById('rel-notes').value = d.notes || '';
+    }
+  } catch (e) {}
+}
+async function publishRelease() {
+  const out = document.getElementById('rel-out');
+  const r = await fetch('/api/admin/release', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      version: document.getElementById('rel-ver').value.trim(),
+      download_url: document.getElementById('rel-url').value.trim(),
+      notes: document.getElementById('rel-notes').value.trim(),
+    })
+  });
+  const d = await r.json();
+  out.style.color = d.ok ? '#7ee787' : '#ffa198';
+  out.textContent = d.ok ? `Aviso publicado para v${d.version} — todos os .exe antigos serão notificados ao abrir.` : (d.error || 'Erro');
 }
 async function loadKeys() {
   const r = await fetch('/api/admin/keys');
