@@ -152,6 +152,7 @@
         </div>
         <div class="row">
           <button onclick="loadReplayStats()">Atualizar</button>
+          <button class="primary" onclick="downloadReplays()">Baixar replays</button>
           <button onclick="purgeReplays()" style="border-color:#c62828;color:#ffb4ab">Limpar replays</button>
         </div>
       </div>
@@ -247,6 +248,9 @@ async function loadReplayStats() {
     document.getElementById('rep-stats').textContent =
       `${d.count} partidas salvas (${mb} MB / limite 250 MB) — ${d.human_count} humanas, ${d.ai_win_count} vitórias IA, ${d.ai_loss_count || 0} derrotas IA`;
   } catch (e) {}
+}
+function downloadReplays() {
+  window.location.href = '/api/admin/replays?export=all';
 }
 async function purgeReplays() {
   if (!confirm('Apagar todos os replays de treino da nuvem?')) return;

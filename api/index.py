@@ -370,6 +370,16 @@ def app(environ: dict[str, Any], start_response):
             if not _admin_from_cookie(environ):
                 return _json_resp(start_response, "401 Unauthorized", {"ok": False, "error": "Nao autorizado."})
             qs = parse_qs(environ.get("QUERY_STRING", ""))
+            if qs.get("export", [""])[0].strip() == "all":
+                all_rows = db.fetchall("SELECT id, ts, source, result, crowns_my, crowns_opp, frames_count, size_bytes, payload_b64 FROM training_replays ORDER BY id ASC")
+                body = json.dumps({"ok": True, "exported_at": _now_ts(), "count": len(all_rows), "replays": all_rows}).encode("utf-8")
+                start_response("200 OK", [
+                    ("Content-Type", "application/json; charset=utf-8"),
+                    ("Content-Disposition", 'attachment; filename="galego_replays.json"'),
+                    ("Content-Length", str(len(body))),
+                    ("Cache-Control", "no-store"),
+                ])
+                return [body]
             dl_id = qs.get("download_id", [""])[0].strip()
             if dl_id.isdigit():
                 row = db.fetchone("SELECT id, ts, source, result, crowns_my, crowns_opp, frames_count, size_bytes, payload_b64 FROM training_replays WHERE id=?", (int(dl_id),))
